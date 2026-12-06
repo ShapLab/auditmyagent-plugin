@@ -1,0 +1,17 @@
+{
+  "name": "auditmyagent",
+  "version": "0.1.0",
+  "description": "Audit trail for every change an agent makes: code, docs, tickets and data. Records who (harness, model, user), what (target URI, before/after) and why (prompt and reasoning).",
+  "author": { "name": "ShapLab" },
+  "homepage": "https://auditmyagent.dev",
+  "repository": "https://github.com/ShapLab/auditmyagent-plugin",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": ["audit", "attribution", "observability", "governance"],
+  "mcpServers": {
+    "auditmyagent": {
+      "command": "python3",
+      "args": ["-m", "auditmyagent", "mcp"],
+      "env": { "PYTHONPATH": "${CLAUDE_PLUGIN_ROOT}/src" }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "shaplab",
+  "description": "ShapLab plugins: AuditMyAgent records an audit trail of everything your agents change.",
+  "owner": {
+    "name": "ShapLab"
+  },
+  "plugins": [
+    {
+      "name": "auditmyagent",
+      "source": "./",
+      "description": "Audit trail for every change an agent makes: code, docs, tickets and data."
+    }
+  ]
+}

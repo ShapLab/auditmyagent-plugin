@@ -1,0 +1,23 @@
+AuditMyAgent Plugin License
+
+Copyright (c) 2026 ShapLab. All rights reserved.
+
+ShapLab grants you a non-exclusive, non-transferable, revocable license to
+install and use this software (the "Plugin") with Claude Code, for your own
+internal purposes, to record activity locally and to send it to the
+AuditMyAgent service.
+
+You may not:
+  - modify, translate or create derivative works of the Plugin;
+  - copy, distribute, sublicense, sell or otherwise make the Plugin
+    available to others, except by pointing them to this repository;
+  - use the Plugin, or any part of it, to build a competing product or
+    service.
+
+Your use of the AuditMyAgent service is governed by its own terms.
+
+THE PLUGIN IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL SHAPLAB BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE PLUGIN OR ITS USE.
