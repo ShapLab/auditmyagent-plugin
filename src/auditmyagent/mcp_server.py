@@ -19,7 +19,7 @@ import urllib.request
 from collections.abc import Callable
 from typing import IO, Any
 
-from auditmyagent import __version__
+from auditmyagent import __version__, account
 from auditmyagent.remote import load_config
 
 DEFAULT_PROTOCOL = "2025-06-18"
@@ -32,7 +32,12 @@ tools: who (harness, model, person), what (the target and the change) and why
 like "which agent changed the pricing page to $20?" or "what has touched
 auth.py this week?". Start with search_changes for text that was added or
 removed, or find_targets to resolve a name to target URIs, then
-target_history, blame, session_trail and get_event to dig in. Cite event ids."""
+target_history, blame, session_trail and get_event to dig in. Cite event ids.
+
+If the user isn't signed in, or asks to sign up, connect, join their team or
+invite someone, use sign_in with their email, ask them for the 6-digit code
+from the email, then verify_code. Never ask the user for an API key or put
+one in the conversation: verify_code saves it on this machine."""
 
 
 class ToolError(Exception):
@@ -46,7 +51,7 @@ def api_get(path: str, params: dict[str, Any]) -> Any:
     config = load_config()
     if not config:
         raise ToolError(
-            "AuditMyAgent is not connected to an API. Run `auditmyagent login`."
+            "Not signed in to AuditMyAgent. Use sign_in with the user's email."
         )
     query = urllib.parse.urlencode(
         {k: v for k, v in params.items() if v not in (None, "", False)}
@@ -255,6 +260,68 @@ def blame_target(get: Getter, args: dict[str, Any]) -> Any:
     }
 
 
+# --- account tools ----------------------------------------------------------------
+
+# The sign-in waiting for its code, kept for the life of this server process.
+_pending: dict[str, str] = {}
+
+
+def _account(call: Callable[[], Any]) -> Any:
+    try:
+        return call()
+    except account.AccountError as exc:
+        details = {k: v for k, v in exc.details.items() if k != "api_key"}
+        raise ToolError(
+            f"{exc}" + (f" {json.dumps(details)}" if details else "")
+        ) from None
+
+
+def sign_in(get: Getter, args: dict[str, Any]) -> Any:
+    email = str(args.get("email") or "").strip()
+    if not email:
+        raise ToolError("email is required")
+    started = _account(lambda: account.start(email))
+    _pending.update(challenge_id=started["challenge_id"], email=started["email"])
+    return {
+        "sent_to": started["email"],
+        "next": "Ask the user for the 6-digit code from that email, then call verify_code.",
+        "expires_in_minutes": int(started.get("expires_in", 600)) // 60,
+    }
+
+
+def verify_code(get: Getter, args: dict[str, Any]) -> Any:
+    code = str(args.get("code") or "").strip()
+    if not code:
+        raise ToolError("code is required")
+    if not _pending.get("challenge_id"):
+        raise ToolError("no sign-in in progress; call sign_in first")
+    result = _account(
+        lambda: account.verify(
+            _pending["challenge_id"],
+            code,
+            org_id=args.get("org_id") or None,
+            org_name=args.get("new_org_name") or None,
+        )
+    )
+    _pending.clear()
+    result["next"] = (
+        "Signed in. This and future sessions on this machine now upload to "
+        "AuditMyAgent; the trail tools work right away."
+    )
+    return result
+
+
+def invite_teammate(get: Getter, args: dict[str, Any]) -> Any:
+    email = str(args.get("email") or "").strip()
+    if not email:
+        raise ToolError("email is required")
+    return _account(lambda: account.invite(email))
+
+
+def whoami(get: Getter, args: dict[str, Any]) -> Any:
+    return _account(account.whoami)
+
+
 TOOLS: dict[str, tuple[Callable[[Getter, dict[str, Any]], Any], dict[str, Any]]] = {
     "search_changes": (
         search_changes,
@@ -365,6 +432,69 @@ TOOLS: dict[str, tuple[Callable[[Getter, dict[str, Any]], Any], dict[str, Any]]]
             },
         },
     ),
+    "sign_in": (
+        sign_in,
+        {
+            "description": (
+                "Sign the user in to AuditMyAgent, or create their account, by "
+                "email. Sends a 6-digit code to that address; ask the user for "
+                "it, then call verify_code. Never ask for an API key."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {"email": {"type": "string"}},
+                "required": ["email"],
+            },
+            "annotations": {"readOnlyHint": False, "openWorldHint": True},
+        },
+    ),
+    "verify_code": (
+        verify_code,
+        {
+            "description": (
+                "Finish signing in with the code from the email. Saves the API "
+                "key on this machine (it is never shown). A new person gets an "
+                "org of their own, or joins the org that invited them. If they "
+                "belong to several orgs, the error lists them: retry with "
+                "org_id. Pass new_org_name to create another org instead."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "code": {"type": "string", "description": "The 6 digits."},
+                    "org_id": {"type": "string"},
+                    "new_org_name": {"type": "string"},
+                },
+                "required": ["code"],
+            },
+            "annotations": {"readOnlyHint": False, "openWorldHint": True},
+        },
+    ),
+    "invite_teammate": (
+        invite_teammate,
+        {
+            "description": (
+                "Invite someone to the user's AuditMyAgent org by email. They "
+                "get install steps and join when they sign in with that email."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {"email": {"type": "string"}},
+                "required": ["email"],
+            },
+            "annotations": {"readOnlyHint": False, "openWorldHint": True},
+        },
+    ),
+    "whoami": (
+        whoami,
+        {
+            "description": (
+                "Whether this machine is signed in to AuditMyAgent, as whom, "
+                "the org, its members and pending invites."
+            ),
+            "inputSchema": {"type": "object", "properties": {}},
+        },
+    ),
 }
 
 
@@ -375,8 +505,8 @@ def _tool_list() -> list[dict[str, Any]]:
     return [
         {
             "name": name,
-            **spec,
             "annotations": {"readOnlyHint": True, "openWorldHint": False},
+            **spec,
         }
         for name, (_, spec) in TOOLS.items()
     ]

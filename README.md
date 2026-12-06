@@ -18,17 +18,25 @@ Or inside Claude Code: `/plugin marketplace add ShapLab/auditmyagent-plugin`, th
 
 The plugin needs `python3` (3.9 or later) on your `PATH`. It has no other dependencies, runs in the background, and never blocks or slows the agent.
 
-## Connect to your team's dashboard
+## Sign in
 
 Without an account, every event stays in a local log at `~/.auditmyagent/events.jsonl` on your machine.
 
-To send events to the AuditMyAgent dashboard, set your org's API key (`amk_...`) in the environment Claude Code runs in, for example in `~/.zshrc`:
+To send events to your team's dashboard, just ask Claude:
 
-```bash
-export AUDITMYAGENT_API_KEY=amk_...
+```text
+> sign me in to AuditMyAgent as you@company.com
 ```
 
-Then restart Claude Code. Don't have a key? Email adi@shap-lab.com for access.
+Claude emails you a 6-digit code; tell it the code and you're in. New accounts get an org of their own, and if a teammate invited you, you join theirs. The key is saved to `~/.auditmyagent/config.json` on your machine and never appears in the chat. Uploads start right away.
+
+To bring your team, ask Claude to invite them:
+
+```text
+> invite sam@company.com to AuditMyAgent
+```
+
+Prefer a terminal or CI? Set `AUDITMYAGENT_API_KEY=amk_...` in the environment instead.
 
 ## Ask about the trail
 
@@ -42,6 +50,8 @@ The plugin adds read-only MCP tools, so you can ask Claude things like "which ag
 | `blame` | Each line of a file or page, credited to the change that last touched it |
 | `session_trail` | Everything one agent session did, in order |
 | `get_event` | One full record: input, diff, prompt, reasoning |
+| `sign_in`, `verify_code` | Sign in or sign up with a code sent to your email |
+| `invite_teammate`, `whoami` | Invite people to your org; see who you're signed in as |
 
 ## Updates
 

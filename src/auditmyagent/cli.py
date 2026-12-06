@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
+import os
 import sys
 import traceback
 from collections import OrderedDict
@@ -193,6 +194,37 @@ def doctor(log: Path | None) -> int:
 # --- entry point ------------------------------------------------------------
 
 
+def email_login(email: str, url: str) -> int:
+    """Sign in with an emailed code; the key is saved, never printed."""
+    from auditmyagent import account
+
+    os.environ.setdefault("AUDITMYAGENT_API_URL", url)
+    try:
+        started = account.start(email)
+        print(f"Sent a 6-digit code to {started['email']}.")
+        code = input("Code: ").strip()
+        try:
+            result = account.verify(started["challenge_id"], code)
+        except account.AccountError as exc:
+            orgs = exc.details.get("orgs")
+            if exc.status != 409 or not orgs:
+                raise
+            for i, org in enumerate(orgs, 1):
+                print(f"  {i}. {org['name']} ({org['role']})")
+            choice = orgs[int(input("Which org? ")) - 1]
+            result = account.verify(started["challenge_id"], code, org_id=choice["id"])
+    except account.AccountError as exc:
+        print(f"sign-in failed: {exc}", file=sys.stderr)
+        return 1
+    org = result["org"]
+    print(
+        f"Signed in as {result['email']} to {org['name']}. Key saved to {result['saved_to']}."
+    )
+    if result.get("warning"):
+        print(result["warning"], file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="auditmyagent", description="Audit trails for agent work."
@@ -220,6 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     p_login.add_argument(
         "--key", help="API key (omit to be prompted, keeping it out of shell history)"
     )
+    p_login.add_argument(
+        "--email", help="sign in or sign up with a code sent to this email instead"
+    )
 
     sub.add_parser("sync", help="upload events still waiting in the outbox")
     sub.add_parser("doctor", help="check the install")
@@ -238,6 +273,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             sys.stdout.write(format_events(events))
         return 0
+    if args.command == "login" and args.email:
+        return email_login(args.email, args.url)
     if args.command == "login":
         key = args.key or getpass.getpass("API key: ").strip()
         if not key:
