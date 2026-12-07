@@ -1,6 +1,6 @@
 """AuditMyAgent: audit trails for every change an agent makes."""
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 
 def main() -> None:

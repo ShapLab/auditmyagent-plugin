@@ -163,6 +163,41 @@ def format_events(events: list[dict[str, Any]]) -> str:
 # --- doctor -----------------------------------------------------------------
 
 
+HINT_EVERY_SECONDS = 7 * 24 * 3600
+
+
+def session_hint(now: float | None = None) -> int:
+    """At session start, a one-line tip when not signed in, at most weekly.
+
+    Prints hook JSON (a ``systemMessage`` the user sees) or nothing. Quick and
+    silent on any error: it runs before the session starts.
+    """
+    import time
+
+    try:
+        if load_config():
+            return 0
+        marker = default_log_path().parent / "hint_shown"
+        now = time.time() if now is None else now
+        try:
+            if now - marker.stat().st_mtime < HINT_EVERY_SECONDS:
+                return 0
+        except OSError:
+            pass
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        os.utime(marker, (now, now))
+        message = (
+            "AuditMyAgent is recording this session locally. To send it to your "
+            "team's dashboard, run /auditmyagent:login or say "
+            '"sign me in to AuditMyAgent".'
+        )
+        print(json.dumps({"systemMessage": message}))
+    except Exception:  # noqa: BLE001, S110 - never get in the way of a session
+        pass
+    return 0
+
+
 def doctor(log: Path | None) -> int:
     path = Path(log) if log else default_log_path()
     count = sum(1 for _ in read_events(path))
@@ -259,6 +294,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("sync", help="upload events still waiting in the outbox")
     sub.add_parser("doctor", help="check the install")
     sub.add_parser("mcp", help="serve the audit trail to agents over MCP (stdio)")
+    sub.add_parser(
+        "session-hint",
+        help="(hook) suggest signing in, at most weekly, if not signed in",
+    )
 
     args = parser.parse_args(argv)
     if args.command == "hook":
@@ -294,6 +333,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if left == 0 else 1
     if args.command == "doctor":
         return doctor(args.log)
+    if args.command == "session-hint":
+        return session_hint()
     if args.command == "mcp":
         from auditmyagent.mcp_server import serve
 

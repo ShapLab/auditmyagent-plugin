@@ -22,11 +22,13 @@ The plugin needs `python3` (3.9 or later) on your `PATH`. It has no other depend
 
 Without an account, every event stays in a local log at `~/.auditmyagent/events.jsonl` on your machine.
 
-To send events to your team's dashboard, just ask Claude:
+To send events to your team's dashboard, run `/auditmyagent:login` in Claude Code, or just ask:
 
 ```text
 > sign me in to AuditMyAgent as you@company.com
 ```
+
+Until you do, Claude Code shows a one-line reminder at the start of a session, at most once a week.
 
 Claude emails you a 6-digit code; tell it the code and you're in. New accounts get an org of their own, and if a teammate invited you, you join theirs. The key is saved to `~/.auditmyagent/config.json` on your machine and never appears in the chat. Uploads start right away.
 

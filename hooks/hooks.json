@@ -8,6 +8,11 @@
             "type": "command",
             "command": "PYTHONPATH=\"${CLAUDE_PLUGIN_ROOT}/src\" python3 -m auditmyagent hook --harness claude-code",
             "async": true
+          },
+          {
+            "type": "command",
+            "command": "PYTHONPATH=\"${CLAUDE_PLUGIN_ROOT}/src\" python3 -m auditmyagent session-hint",
+            "timeout": 5
           }
         ]
       }
