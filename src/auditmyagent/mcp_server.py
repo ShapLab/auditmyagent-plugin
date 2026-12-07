@@ -263,9 +263,6 @@ def blame_target(get: Getter, args: dict[str, Any]) -> Any:
 
 # --- account tools ----------------------------------------------------------------
 
-# The sign-in waiting for its code, kept for the life of this server process.
-_pending: dict[str, str] = {}
-
 
 def _account(call: Callable[[], Any]) -> Any:
     try:
@@ -282,7 +279,7 @@ def sign_in(get: Getter, args: dict[str, Any]) -> Any:
     if not email:
         raise ToolError("email is required")
     started = _account(lambda: account.start(email))
-    _pending.update(challenge_id=started["challenge_id"], email=started["email"])
+    account.save_pending(started["challenge_id"], started["email"])
     return {
         "sent_to": started["email"],
         "next": "Ask the user for the 6-digit code from that email, then call verify_code.",
@@ -294,17 +291,18 @@ def verify_code(get: Getter, args: dict[str, Any]) -> Any:
     code = str(args.get("code") or "").strip()
     if not code:
         raise ToolError("code is required")
-    if not _pending.get("challenge_id"):
-        raise ToolError("no sign-in in progress; call sign_in first")
+    pending = account.load_pending()
+    if not pending:
+        raise ToolError("no sign-in in progress (or it expired); call sign_in first")
     result = _account(
         lambda: account.verify(
-            _pending["challenge_id"],
+            pending["challenge_id"],
             code,
             org_id=args.get("org_id") or None,
             org_name=args.get("new_org_name") or None,
         )
     )
-    _pending.clear()
+    account.clear_pending()
     result["next"] = (
         "Signed in. This and future sessions on this machine now upload to "
         "AuditMyAgent; the trail tools work right away."

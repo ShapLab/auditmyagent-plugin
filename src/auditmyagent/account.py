@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
@@ -25,8 +26,42 @@ from auditmyagent.remote import (
     load_config,
     save_config,
 )
+from auditmyagent.sinks import home_dir
 
 TIMEOUT_SECONDS = 15.0
+PENDING_TTL_SECONDS = 10 * 60
+
+
+def _pending_path():
+    return home_dir() / "signin.json"
+
+
+def save_pending(challenge_id: str, email: str) -> None:
+    """Remember a sign-in waiting for its code, across MCP server restarts
+    (each headless Claude turn, or restarting Claude Code, starts a new one)."""
+    path = _pending_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        json.dump({"challenge_id": challenge_id, "email": email, "at": time.time()}, fh)
+
+
+def load_pending() -> dict[str, Any] | None:
+    try:
+        data = json.loads(_pending_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if time.time() - float(data.get("at", 0)) > PENDING_TTL_SECONDS:
+        clear_pending()
+        return None
+    return data
+
+
+def clear_pending() -> None:
+    try:
+        _pending_path().unlink()
+    except OSError:
+        pass
 
 
 class AccountError(Exception):

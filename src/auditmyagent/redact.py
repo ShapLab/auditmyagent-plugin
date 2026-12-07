@@ -12,6 +12,8 @@ _PATTERNS = [
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"), MASK),
     (re.compile(r"\bsk-ant-[A-Za-z0-9_\-]{10,}"), MASK),
     (re.compile(r"\bsk-[A-Za-z0-9_\-]{20,}"), MASK),
+    # Prefixed tokens: AuditMyAgent (amk_), Daytona (dtn_), Stripe (sk_live_), ...
+    (re.compile(r"\b[a-z]{2,10}_(?:live_|test_)?[A-Za-z0-9]{32,}\b"), MASK),
     (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}"), MASK),
     (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"), MASK),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), MASK),
