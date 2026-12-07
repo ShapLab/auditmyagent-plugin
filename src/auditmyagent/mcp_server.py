@@ -35,7 +35,8 @@ removed, or find_targets to resolve a name to target URIs, then
 target_history, blame, session_trail and get_event to dig in. Cite event ids.
 
 If the user isn't signed in, or asks to sign up, connect, join their team or
-invite someone, use sign_in with their email, ask them for the 6-digit code
+invite someone, use sign_in with their email (a teammate at a work domain
+their org opened joins it automatically), ask them for the 6-digit code
 from the email, then verify_code. Never ask the user for an API key or put
 one in the conversation: verify_code saves it on this machine."""
 
@@ -318,6 +319,11 @@ def invite_teammate(get: Getter, args: dict[str, Any]) -> Any:
     return _account(lambda: account.invite(email))
 
 
+def domain_join(get: Getter, args: dict[str, Any]) -> Any:
+    enabled = args.get("enabled", True) is not False
+    return _account(lambda: account.domain_join(enabled, args.get("domain") or None))
+
+
 def whoami(get: Getter, args: dict[str, Any]) -> Any:
     return _account(account.whoami)
 
@@ -485,12 +491,35 @@ TOOLS: dict[str, tuple[Callable[[Getter, dict[str, Any]], Any], dict[str, Any]]]
             "annotations": {"readOnlyHint": False, "openWorldHint": True},
         },
     ),
+    "domain_join": (
+        domain_join,
+        {
+            "description": (
+                "Let anyone who verifies an email at the owner's work domain "
+                "(e.g. @acme.io) join the user's org when they sign in, or stop "
+                "it with enabled=false. Owners only; personal domains like "
+                "gmail.com can't be used."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "enabled": {"type": "boolean", "description": "Default true."},
+                    "domain": {
+                        "type": "string",
+                        "description": "Defaults to the domain of the owner's email.",
+                    },
+                },
+            },
+            "annotations": {"readOnlyHint": False, "openWorldHint": False},
+        },
+    ),
     "whoami": (
         whoami,
         {
             "description": (
                 "Whether this machine is signed in to AuditMyAgent, as whom, "
-                "the org, its members and pending invites."
+                "the org, its members, pending invites, domains that can join, "
+                "and this month's event usage against the limit."
             ),
             "inputSchema": {"type": "object", "properties": {}},
         },

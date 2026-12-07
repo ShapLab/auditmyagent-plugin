@@ -36,6 +36,14 @@ To bring your team, ask Claude to invite them:
 > invite sam@company.com to AuditMyAgent
 ```
 
+Or, if you own the org, let everyone at your work domain join when they sign in:
+
+```text
+> let anyone at company.com join our AuditMyAgent org
+```
+
+Personal addresses (Gmail, Outlook, iCloud, ...) work too and get an org of their own; disposable addresses can't sign up.
+
 Prefer a terminal or CI? Set `AUDITMYAGENT_API_KEY=amk_...` in the environment instead.
 
 ## Ask about the trail
@@ -51,7 +59,8 @@ The plugin adds read-only MCP tools, so you can ask Claude things like "which ag
 | `session_trail` | Everything one agent session did, in order |
 | `get_event` | One full record: input, diff, prompt, reasoning |
 | `sign_in`, `verify_code` | Sign in or sign up with a code sent to your email |
-| `invite_teammate`, `whoami` | Invite people to your org; see who you're signed in as |
+| `invite_teammate`, `domain_join` | Invite people, or let everyone at your work domain join |
+| `whoami` | Who you're signed in as, your org, and this month's usage |
 
 ## Updates
 

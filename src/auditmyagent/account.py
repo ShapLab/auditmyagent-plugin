@@ -127,6 +127,13 @@ def invite(email: str) -> dict[str, Any]:
     return request("POST", f"{api_url()}/v1/invites", {"email": email}, _key())
 
 
+def domain_join(enabled: bool, domain: str | None = None) -> dict[str, Any]:
+    body: dict[str, Any] = {"enabled": enabled}
+    if domain:
+        body["domain"] = domain
+    return request("POST", f"{api_url()}/v1/org/domains", body, _key())
+
+
 def whoami() -> dict[str, Any]:
     config = load_config()
     if not config:
